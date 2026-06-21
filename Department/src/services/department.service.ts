@@ -8,8 +8,8 @@ interface departmentInput {
     dept_name: string;
     dept_image?: string;
     dept_about: string;
-    chat_group_id?:string;
-    muet_group_id?:string;
+    chat_group_id?: string;
+    muet_group_id?: string;
 }
 
 class DepartmentService {
@@ -39,13 +39,13 @@ class DepartmentService {
             }
         }
     }
-   
-    async updateDepartment(department_id: string, updated_data:Partial<departmentInput>) {
+
+    async updateDepartment(department_id: string, updated_data: Partial<departmentInput>) {
         try {
             const result = await this.repository.updateDepartmentInfo(department_id, updated_data)
             return result
         } catch (error) {
-           if (error instanceof Error) {
+            if (error instanceof Error) {
                 const err = error as APIError
                 throw new APIError("API Error", err.statusCode, err.message);
             }
@@ -71,12 +71,12 @@ class DepartmentService {
     async getDeptById(department_id: string) {
         try {
             const result = await this.repository.findDepartmentById(department_id)
-            if(!result){
-                throw new APIError("API Error",STATUS_CODES.NOT_FOUND,"unable to find department")
+            if (!result) {
+                throw new APIError("API Error", STATUS_CODES.NOT_FOUND, "unable to find department")
             }
             return result
         } catch (error) {
-             if (error instanceof Error) {
+            if (error instanceof Error) {
                 const err = error as APIError
                 throw new APIError("API Error", err.statusCode, err.message);
             }
@@ -91,7 +91,7 @@ class DepartmentService {
             const result = await this.repository.findDepartment(department_name)
             return result
         } catch (error) {
-           if (error instanceof Error) {
+            if (error instanceof Error) {
                 const err = error as APIError
                 throw new APIError("API Error", err.statusCode, err.message);
             }
@@ -105,7 +105,7 @@ class DepartmentService {
             const result = await this.repository.getAllDepartments()
             return result
         } catch (error) {
-           if (error instanceof Error) {
+            if (error instanceof Error) {
                 const err = error as APIError
                 throw new APIError("API Error", err.statusCode, err.message);
             }
@@ -115,21 +115,22 @@ class DepartmentService {
         }
     }
 
-    async getEventPayload(data:any,event:string){
-        const payload={
+    async getEventPayload(data: any, event: string) {
+        const payload = {
             event,
             data
         }
         return payload
     }
 
-     async SubscribeEvents(payload:any){
-        logger.info("payload",{meta:payload})
-        const {event,data}=payload
-        const {dept_id,muet_group_id,chat_group_id}=data
-        switch(event){
+    async SubscribeEvents(payload: any) {
+        payload = JSON.parse(payload)
+        logger.info("payload", { meta: payload })
+        const { event, data } = payload
+        const { dept_id, muet_group_id, chat_group_id } = data
+        switch (event) {
             case "UPDATE_CHAT_IDS":
-                this.updateDepartment(dept_id,{chat_group_id,muet_group_id})
+                this.updateDepartment(dept_id, { chat_group_id, muet_group_id })
                 break;
             default:
         }

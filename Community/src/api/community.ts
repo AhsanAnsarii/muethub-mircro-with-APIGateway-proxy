@@ -12,7 +12,9 @@ import { UploadService } from "../services/upload.service.js"
 import { EventService } from "../services/event.service.js"
 import { validateRequestBody, validateRequestParams } from "./middleware/validation.middleware.js"
 import logger from "../utils/logger.js"
-import { publishUserEvents } from "../utils/event-publisher.js"
+import { Channel } from "amqplib"
+import { publishMessage, subscribeMessage } from "../utils/event-publisher.js"
+import { USER_BINDING_KEY } from "../config/index.js"
 
 
 interface UploadRequest extends Request {
@@ -20,9 +22,10 @@ interface UploadRequest extends Request {
 }
 
 
-export const communityApi = (app: Express) => {
+export const communityApi = (app: Express,channel:Channel) => {
 
    const communityService = new CommunityService()
+   subscribeMessage(channel,communityService)
    const uploadService = new UploadService();
    const eventService = new EventService();
 
@@ -233,7 +236,7 @@ export const communityApi = (app: Express) => {
          const { user_id } = req.params
          try {
             const payload = await communityService.getEventPayload({user_id,isLeader},"UPDATE_COMMUNITY_lEADER_STATUS")
-            publishUserEvents(payload)
+            publishMessage(channel,USER_BINDING_KEY!,JSON.stringify(payload))
             res
                .status(STATUS_CODES.OK)
                .json(new ApiResponse(STATUS_CODES.OK, {}, "Community leader status updated successfully."))

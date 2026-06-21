@@ -133,6 +133,7 @@ class BatchService {
     }
 
     async SubscribeEvents(payload:any){
+        payload=JSON.parse(payload)
         const {event,data}=payload
         const {batch_id,student_id}=data
         switch(event){

@@ -7,8 +7,9 @@ import { Request, Response, NextFunction } from "express";
 import { Server } from "socket.io";
 import { createServer } from "http";
 import { initializeSocketIO } from "./sockets/index.js";
+import { Channel } from "amqplib";
 
-export const expresApp = async (app: Express) => {
+export const expresApp = async (app: Express,channel:Channel) => {
 
     const httpServer = createServer(app)
 
@@ -35,10 +36,10 @@ export const expresApp = async (app: Express) => {
     app.use(cookieParser())
 
     //app-event
-    appEvents(app)
+    // appEvents(app)
 
     //api
-    chatApi(app)
+    chatApi(app,channel)
     initializeSocketIO(io)
 
     // error handler

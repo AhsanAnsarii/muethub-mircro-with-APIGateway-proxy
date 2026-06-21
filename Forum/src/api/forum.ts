@@ -9,11 +9,14 @@ import { validateRequestBody, validateRequestParams, validateRequestQuery } from
 import { answer_idSchema, answerBodySchema, chatbotDataIdSchema, chatBotQuestionSchema, question_idSchema, questionPaginationSchema, questionQuerySchema, questionReviewSchema, questionSchema, replySchema, uploadChatBotDataSchema } from "./validationSchemas/index.js"
 import { generateAnswer } from "../chatbot/chatbot-service.js"
 import { v4 as uuidv4 } from 'uuid';
+import { Channel } from "amqplib"
+import { subscribeMessage } from "../utils/event-publisher.js"
 
 
-export const forumApi = (app: Express) => {
+export const forumApi = (app: Express,channel:Channel) => {
 
    const forumService = new ForumService()
+   subscribeMessage(channel,forumService)
 
    // Anonymous user submits a question  
    app.post(

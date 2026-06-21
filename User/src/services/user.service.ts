@@ -1,10 +1,12 @@
 // All the business logic will be here
 
+import { Channel } from "amqplib"
+import { CHAT_BINDING_KEY, DEPARTMENT_BINDING_KEY } from "../config/index.js"
 import { UserRepository, OtpRepository } from "../database/index.js"
 import { BatchRepository } from "../database/repository/batch.repository.js"
 import { DepartmentRepository } from "../database/repository/department.repository.js"
 import { APIError, STATUS_CODES } from "../utils/app_error.js"
-import { publishChatEvents, publishDepartmentEvents } from "../utils/event_publisher.js"
+import { publishMessage } from "../utils/event_publisher.js"
 import { getBatchCodeAndDept, getUserType, validateOneMinuteExpiry, validateThreeMinuteExpiry } from "../utils/helper.js"
 import logger from "../utils/logger.js"
 import { NotificationService } from "./notification.service.js"
@@ -41,7 +43,7 @@ class UserService {
         this.notificationService = new NotificationService()
     }
 
-    async signUp(userInputs: userSignUpInput) {
+    async signUp(userInputs: userSignUpInput, channel: Channel) {
         const { ms_email, full_name, password, dept_name } = userInputs;
 
         let department_id = "";
@@ -130,30 +132,19 @@ class UserService {
             if (user_type === "teacher" && chat_id) {
 
                 let payload = this.getEventPayload({ chat_id, user_id: userId }, "JOIN_GROUP_AS_ADMIN")
-                publishChatEvents(payload)
-                payload = this.getEventPayload({ chat_id:muet_chat_id, user_id: userId }, "JOIN_GROUP_AS_ADMIN")
-                publishChatEvents(payload)
-
-                // await Promise.all([
-                //     this.chatService.joinGroupChat(chat_id, userId,true),
-                //     this.chatService.joinGroupChat(muet_chat_id, userId,true),
-                //   ]);
+                publishMessage(channel, CHAT_BINDING_KEY!, JSON.stringify(payload))
+                payload = this.getEventPayload({ chat_id: muet_chat_id, user_id: userId }, "JOIN_GROUP_AS_ADMIN")
+                publishMessage(channel, CHAT_BINDING_KEY!, JSON.stringify(payload))
 
             } else if (user_type === "student" && chat_id) {
 
                 const batch_payload = this.getEventPayload({ batch_id, student_id: userId }, "ADD_STUDENT_IN_BATCH")
-                publishDepartmentEvents(batch_payload)
+                publishMessage(channel, DEPARTMENT_BINDING_KEY!, JSON.stringify(batch_payload))
 
                 let payload = this.getEventPayload({ chat_id, user_id: userId }, "JOIN_GROUP")
-                publishChatEvents(payload)
-                payload = this.getEventPayload({ chat_id:muet_chat_id, user_id: userId }, "JOIN_GROUP")
-                publishChatEvents(payload)
-
-                // await Promise.all([
-                //     this.batchService.addStudentInBatch(batch_id, userId),
-                //     this.chatService.joinGroupChat(chat_id, userId),
-                //     this.chatService.joinGroupChat(muet_chat_id, userId)]);
-
+                publishMessage(channel, CHAT_BINDING_KEY!, JSON.stringify(payload))
+                payload = this.getEventPayload({ chat_id: muet_chat_id, user_id: userId }, "JOIN_GROUP")
+                publishMessage(channel, CHAT_BINDING_KEY!, JSON.stringify(payload))
             }
 
             // Add OTP mail in parallel
@@ -203,7 +194,7 @@ class UserService {
         const { user_id, full_name, about, profile_url } = userInputs
         try {
             return await this.repository.updateProfile(user_id, profile_url, full_name, about)
-    
+
         } catch (error) {
             if (error instanceof Error) {
                 const err = error as APIError
@@ -389,6 +380,7 @@ class UserService {
 
 
     async SubscribeEvents(payload: any) {
+        payload = JSON.parse(payload)
         const { event, data } = payload || {};
 
         logger.info("payload", { meta: payload });
@@ -467,7 +459,7 @@ class UserService {
                     logger.warn("Missing batch_id for DELETE_BATCH", safeData);
                     return;
                 }
-                await this.repository.updateCommunityLeaderStatus(user_id,isLeader)
+                await this.repository.updateCommunityLeaderStatus(user_id, isLeader)
                 break;
 
             default:

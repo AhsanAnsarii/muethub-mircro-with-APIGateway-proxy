@@ -289,6 +289,7 @@ class CommunityService {
         return payload
     }
     async SubscribeEvents(payload: any) {
+        payload = JSON.parse(payload)
         const { event, data } = payload
         logger.info("payload", { meta: payload })
         const { user_id, full_name, profile_url, ms_email } = data

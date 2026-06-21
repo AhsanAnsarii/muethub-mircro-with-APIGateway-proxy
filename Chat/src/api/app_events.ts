@@ -16,7 +16,7 @@ export const appEvents = (app: Express) => {
     console.log("app-event from chat")
     const {payload}=req.body
     try {
-        chatService.SubscribeEvents(payload)
+        // chatService.SubscribeEvents(payload)
         res.status(STATUS_CODES.OK).json(new ApiResponse(STATUS_CODES.OK,payload,"sucessfully done."))
     } catch (error) {
         next(error)

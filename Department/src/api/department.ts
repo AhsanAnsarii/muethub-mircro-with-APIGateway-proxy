@@ -11,15 +11,19 @@ import { UploadService } from "../services/upload.service.js";
 import { batchSchema, departmentSchema, deptIdSchema, uploadFileSchema } from "./validationSchemas/index.js";
 import { ZodError } from "zod";
 import { validateRequestBody, validateRequestParams } from "./middleware/validation.middleware.js";
-import { publishChatEvents, publishUserEvents } from "../utils/event_publisher.js";
+import { publishMessage, subscribeMessage } from "../utils/event_publisher.js";
+import { Channel } from "amqplib";
+import { CHAT_BINDING_KEY, USER_BINDING_KEY } from "../config/index.js";
 
 interface UploadRequest extends Request {
   file?: Express.Multer.File;
 }
 
-export const departmentApi = (app: Express) => {
+export const departmentApi = (app: Express,channel:Channel) => {
   const departmentService = new DepartmentService();
+  subscribeMessage(channel,departmentService)
   const batchService = new BatchService();
+  subscribeMessage(channel,batchService)
   const uploadService = new UploadService();
 
   app.post(
@@ -33,9 +37,9 @@ export const departmentApi = (app: Express) => {
         let result = await departmentService.createDepartment(req.body);
         if (result) {
           let payload = departmentService.getEventPayload({ dept_name: result.dept_name, dept_id: String(result._id) }, "CREATE_DEPARTMENT")
-          publishUserEvents(payload)
+          publishMessage(channel,USER_BINDING_KEY!,JSON.stringify(payload))
           payload = departmentService.getEventPayload({ dept_name: result.dept_name, dept_id: String(result._id), user_id }, "CREATE_GROUP_AND_UPDATE_DEPT_CHAT_IDS")
-          publishChatEvents(payload)
+          publishMessage(channel,CHAT_BINDING_KEY!,JSON.stringify(payload))
         }
         return res
           .status(STATUS_CODES.CREATED)
@@ -59,7 +63,7 @@ export const departmentApi = (app: Express) => {
         const result = await departmentService.updateDepartment(dept_id, req.body);
         const { dept_name, muet_group_id, chat_group_id } = req.body
         const payload = departmentService.getEventPayload({ dept_id, dept_name, muet_group_id, chat_group_id }, "UPDATE_DEPARTMENT")
-        publishUserEvents(payload)
+       publishMessage(channel,USER_BINDING_KEY!,JSON.stringify(payload))
         return res
           .status(STATUS_CODES.CREATED)
           .json(new ApiResponse(STATUS_CODES.CREATED, result, "Department is updated successfully"));
@@ -78,8 +82,8 @@ export const departmentApi = (app: Express) => {
       const { dept_id } = req.params;
       try {
         const result = await departmentService.deleteDepartment(dept_id);
-        const payload = departmentService.getEventPayload({ dept_id }, "DELETE_DEPARTMENT")
-        publishUserEvents(payload)
+        const payload =await departmentService.getEventPayload({ dept_id }, "DELETE_DEPARTMENT")
+        publishMessage(channel,USER_BINDING_KEY!,JSON.stringify(payload))
         return res
           .status(STATUS_CODES.CREATED)
           .json(new ApiResponse(STATUS_CODES.CREATED, result, "Department is deleted successfully"));
@@ -134,8 +138,8 @@ export const departmentApi = (app: Express) => {
       const { batch_name } = req.body;
       try {
         const batch = await batchService.createBatch(batch_name, dept_id);
-        const payload = departmentService.getEventPayload({ batch_id: String(batch._id), batch_name, dept_id }, "CREATE_BATCH")
-        publishUserEvents(payload)
+        const payload =await departmentService.getEventPayload({ batch_id: String(batch._id), batch_name, dept_id }, "CREATE_BATCH")
+       publishMessage(channel,USER_BINDING_KEY!,JSON.stringify(payload))
         return res
           .status(STATUS_CODES.CREATED)
           .json(new ApiResponse(STATUS_CODES.CREATED, batch, "Batch is added in the department"));

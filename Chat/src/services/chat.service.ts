@@ -3,19 +3,20 @@
 import mongoose, { Types } from "mongoose";
 import { ChatRepository, UserCacheRepository } from "../database/index.js"
 import { APIError, STATUS_CODES } from "../utils/app_error.js";
-import { publishDepartmentEvents, publishUserEvents } from "../utils/event-publisher.js";
-import { MUET_CHAT_ID } from "../config/index.js";
+import { publishMessage } from "../utils/event-publisher.js";
+import { DEPARTMENT_BINDING_KEY, MUET_CHAT_ID, USER_BINDING_KEY } from "../config/index.js";
 import logger from "../utils/logger.js";
+import { Channel } from "amqplib";
 
 
 
 class ChatService {
     public chatRepository: ChatRepository
-    public userCacheRepository:UserCacheRepository
+    public userCacheRepository: UserCacheRepository
 
     constructor() {
         this.chatRepository = new ChatRepository()
-        this.userCacheRepository= new UserCacheRepository()
+        this.userCacheRepository = new UserCacheRepository()
     }
 
     async getOneOnOneChat(receiver_id: string, user_id: string) {
@@ -338,10 +339,12 @@ class ChatService {
     }
 
 
-    async SubscribeEvents(payload: any) {
+    async SubscribeEvents(payload: any, channel: Channel) {
+        console.log("payload",payload)
+        payload = JSON.parse(payload)
         const { event, data } = payload
         logger.info("payload", { meta: payload })
-        const { chat_id, user_id, dept_name, dept_id ,full_name,profile_url,ms_email} = data
+        const { chat_id, user_id, dept_name, dept_id, full_name, profile_url, ms_email } = data
         switch (event) {
             case "JOIN_GROUP_AS_ADMIN":
                 this.joinGroupChat(chat_id, user_id, true)
@@ -353,10 +356,10 @@ class ChatService {
                 const chat = await this.createGroupChat(dept_name, [], user_id)
                 const muet_chat = await this.getChatById(MUET_CHAT_ID as string)
                 if (chat && muet_chat) {
-                    let payload = this.getEventPayload({ dept_id, chat_group_id: String(chat._id), muet_group_id: String(muet_chat._id) }, "UPDATE_CHAT_IDS")
-                    publishDepartmentEvents(payload)
-                    payload = this.getEventPayload({ dept_id, dept_name, chat_group_id: String(chat._id), muet_group_id: String(muet_chat._id) }, "UPDATE_DEPARTMENT")
-                    publishUserEvents(payload)
+                    let payload =await this.getEventPayload({ dept_id, chat_group_id: String(chat._id), muet_group_id: String(muet_chat._id) }, "UPDATE_CHAT_IDS")
+                    publishMessage(channel, DEPARTMENT_BINDING_KEY!, JSON.stringify(payload))
+                    payload = await this.getEventPayload({ dept_id, dept_name, chat_group_id: String(chat._id), muet_group_id: String(muet_chat._id) }, "UPDATE_DEPARTMENT")
+                    publishMessage(channel, USER_BINDING_KEY!, JSON.stringify(payload))
                 }
                 break;
             case "USER_CREATED":

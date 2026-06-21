@@ -3,6 +3,7 @@ import connectDB from "./database/connection.js"
 import { expresApp } from "./express_app.js"
 import { PORT } from "./config/index.js"
 import logger from "./utils/logger.js"
+import { createChannel } from "./utils/event-publisher.js"
 
 // At the top of index.ts
 if (process.env.NODE_ENV === "dev") {
@@ -22,8 +23,9 @@ const startServer = async () => {
     try {
 
         await connectDB()
+        const channel =await createChannel()
 
-        expresApp(app).then((httpServer) => {
+        expresApp(app,channel).then((httpServer) => {
 
             const port = PORT || 3000;
 

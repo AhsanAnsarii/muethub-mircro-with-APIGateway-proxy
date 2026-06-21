@@ -16,10 +16,13 @@ import { ZodError } from "zod"
 import { Types } from "mongoose"
 import { DeleteObjectCommand } from "@aws-sdk/client-s3"
 import { R2_BUCKET } from "../config/index.js"
+import { Channel } from "amqplib"
+import { subscribeMessage } from "../utils/event-publisher.js"
 
-export const chatApi = (app: Express) => {
+export const chatApi = (app: Express,channel:Channel) => {
 
    const chatService = new ChatService()
+   subscribeMessage(channel,chatService)
    const messageService = new MessageService()
 
    app.get("/get-all",

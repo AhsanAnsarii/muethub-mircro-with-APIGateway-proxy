@@ -10,8 +10,9 @@ import { UploadService } from "../services/upload.service.js"
 import logger from "../utils/logger.js"
 import { upload } from "../utils/cloudinaryUpload.js"
 import { ZodError } from "zod"
-import { publishChatEvents, publishCommunityEvents, publishForumEvents, publishResourceEvents } from "../utils/event_publisher.js"
+import { publishMessage, subscribeMessage } from "../utils/event_publisher.js"
 import { Channel } from "amqplib"
+import { CHAT_BINDING_KEY, COMMUNITY_BINDING_KEY, FORUM_BINDING_KEY, RESOURCE_BINDING_KEY } from "../config/index.js"
 
 interface uploadRequest extends Request {
   file?: Express.Multer.File
@@ -20,19 +21,21 @@ interface uploadRequest extends Request {
 export const userApi = (app: Express,channel:Channel) => {
 
   const userService = new UserService()
+  subscribeMessage(channel,userService)
   const uploadService = new UploadService()
+
 
   app.post("/signup",
     validateRequestBody(signUpSchema),
     asyncHandler(async (req: Request, res: Response, next: NextFunction) => {
       try {
 
-        const user = await userService.signUp(req.body)
-        const payload = userService.getEventPayload({ user_id: user?._id, full_name: user?.full_name, profile_url: user?.profile_url, ms_email: user?.ms_email }, "USER_CREATED")
-        publishChatEvents(payload)
-        publishResourceEvents(payload)
-        publishForumEvents(payload)
-        publishCommunityEvents(payload)
+        const user = await userService.signUp(req.body,channel)
+        const payload = await userService.getEventPayload({ user_id: user?._id, full_name: user?.full_name, profile_url: user?.profile_url, ms_email: user?.ms_email }, "USER_CREATED")
+        publishMessage(channel,CHAT_BINDING_KEY!,JSON.stringify(payload))
+        publishMessage(channel,RESOURCE_BINDING_KEY!,JSON.stringify(payload))
+        publishMessage(channel,FORUM_BINDING_KEY!,JSON.stringify(payload))
+        publishMessage(channel,COMMUNITY_BINDING_KEY!,JSON.stringify(payload))
         return res
           .status(STATUS_CODES.CREATED)
           .json(new ApiResponse(
@@ -116,11 +119,13 @@ export const userApi = (app: Express,channel:Channel) => {
       try {
         const user_id = req.user_id
         const user = await userService.updateProfile({ user_id, ...req.body })
-        const payload = userService.getEventPayload({ user_id, full_name: user?.full_name, profile_url: user?.profile_url, ms_email: user?.ms_email }, "USER_UPDATED")
-        publishChatEvents(payload)
-        publishResourceEvents(payload)
-        publishForumEvents(payload)
-        publishCommunityEvents(payload)
+        const payload = await userService.getEventPayload({ user_id, full_name: user?.full_name, profile_url: user?.profile_url, ms_email: user?.ms_email }, "USER_UPDATED")
+        //  const resolvedPayload = await payload;
+    //  logger.info("payload",{meta:resolvedPayload})
+        publishMessage(channel,CHAT_BINDING_KEY!,JSON.stringify(payload))
+        publishMessage(channel,RESOURCE_BINDING_KEY!,JSON.stringify(payload))
+        publishMessage(channel,FORUM_BINDING_KEY!,JSON.stringify(payload))
+        publishMessage(channel,COMMUNITY_BINDING_KEY!,JSON.stringify(payload))
         return res
           .status(STATUS_CODES.CREATED)
           .json(new ApiResponse(STATUS_CODES.CREATED, user, "Successfully updated the user profile."))

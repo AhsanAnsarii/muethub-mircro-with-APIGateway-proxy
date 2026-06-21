@@ -13,14 +13,17 @@ import { ZodError } from "zod"
 import { validateRequestBody, validateRequestParams } from "./middleware/validation.middleware.js"
 import { Types } from "mongoose";
 import { ModerationService } from "../services/moderation.service.js";
+import { Channel } from "amqplib";
+import { subscribeMessage } from "../utils/event-publisher.js";
 
 interface uploadRequest extends Request {
    user_id?: string;
    file?: Express.Multer.File
 }
-export const resourceApi = (app: Express) => {
+export const resourceApi = (app: Express,channel:Channel) => {
 
    const resourceService = new ResourceService()
+   subscribeMessage(channel,resourceService)
    const moderationService = new ModerationService()
    app.post("/upload",
       verifyJWT,

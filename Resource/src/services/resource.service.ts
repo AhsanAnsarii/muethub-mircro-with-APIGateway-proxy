@@ -13,11 +13,11 @@ import { UserCacheRepository } from "../database/repository/user_cache.repositor
 
 class ResourceService {
     public resourceRepository: ResourceRepository
-    public userCacheRepository:UserCacheRepository
+    public userCacheRepository: UserCacheRepository
 
     constructor() {
         this.resourceRepository = new ResourceRepository()
-        this.userCacheRepository= new UserCacheRepository()
+        this.userCacheRepository = new UserCacheRepository()
     }
 
 
@@ -34,7 +34,7 @@ class ResourceService {
             original_name: file.originalname,
             file_name: cleanKey,
             description,
-            upload_by:new Types.ObjectId(upload_by),
+            upload_by: new Types.ObjectId(upload_by),
             department_id,
             mimetype: file.mimetype,
             size: String(file.size),
@@ -173,7 +173,7 @@ class ResourceService {
             }
         }
     }
-    async getApprovedResourceByDeptId(dept_id:string, page: number = 1, limit: number = 10) {
+    async getApprovedResourceByDeptId(dept_id: string, page: number = 1, limit: number = 10) {
 
         try {
 
@@ -195,9 +195,10 @@ class ResourceService {
     }
 
     async SubscribeEvents(payload: any) {
+        payload = JSON.parse(payload)
         const { event, data } = payload
         logger.info("payload", { meta: payload })
-        const {user_id,full_name, profile_url, ms_email } = data
+        const { user_id, full_name, profile_url, ms_email } = data
         switch (event) {
             case "USER_CREATED":
             case "USER_UPDATED":

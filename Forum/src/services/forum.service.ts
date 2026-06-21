@@ -13,12 +13,12 @@ class ForumService {
     public questionRepository: questionRepository
     public answerRepository: answerRepository
     public dataSetRepository: DataSetRepository;
-    public userCacheRepository:UserCacheRepository
+    public userCacheRepository: UserCacheRepository
     constructor() {
         this.questionRepository = new questionRepository()
         this.answerRepository = new answerRepository()
-        this.dataSetRepository= new DataSetRepository()
-        this.userCacheRepository=new UserCacheRepository()
+        this.dataSetRepository = new DataSetRepository()
+        this.userCacheRepository = new UserCacheRepository()
     }
 
     async uploadQuestion(body: string, auther_name: string, tags: string[],) {
@@ -43,7 +43,7 @@ class ForumService {
             const questionDetails = this.questionRepository.getQuestionDetails(question_id, limit, cursor)
             return questionDetails
         } catch (error) {
-             this.handleError(error, "Unable to get question details.");
+            this.handleError(error, "Unable to get question details.");
         }
     }
     async manageQuestionStatus(question_id: string, status: "approved" | "rejected") {
@@ -126,7 +126,7 @@ class ForumService {
         try {
             return await this.questionRepository.questionReact(question_id, user_id)
         } catch (error) {
-             this.handleError(error, "Unable to react question");
+            this.handleError(error, "Unable to react question");
         }
     }
 
@@ -188,31 +188,32 @@ class ForumService {
         }
     }
 
-     async SubscribeEvents(payload: any) {
-            const { event, data } = payload
-            logger.info("payload", { meta: payload })
-            const {user_id,full_name,profile_url,ms_email} = data
-            switch (event) {
-                case "USER_CREATED":
-                case "USER_UPDATED":
-                    this.userCacheRepository.upsertUser(user_id, {
-                        full_name, profile_url, ms_email
-                    });
-                    break;
-                case "TEST":
-                    console.log("TEST app event is working inside chat service.")
-                    break;
-                default:
-                    break;
-            }
+    async SubscribeEvents(payload: any) {
+        payload = JSON.parse(payload)
+        const { event, data } = payload
+        logger.info("payload", { meta: payload })
+        const { user_id, full_name, profile_url, ms_email } = data
+        switch (event) {
+            case "USER_CREATED":
+            case "USER_UPDATED":
+                this.userCacheRepository.upsertUser(user_id, {
+                    full_name, profile_url, ms_email
+                });
+                break;
+            case "TEST":
+                console.log("TEST app event is working inside chat service.")
+                break;
+            default:
+                break;
         }
+    }
 
     private handleError(error: unknown, defaultMessage: string): never {
         if (error instanceof APIError) {
-            logger.error("error",{meta:error.message})
+            logger.error("error", { meta: error.message })
             throw error;
         } else if (error instanceof Error) {
-            logger.error("error",{meta:error.message})
+            logger.error("error", { meta: error.message })
             throw new APIError("API Error", STATUS_CODES.INTERNAL_ERROR, error.message || defaultMessage);
         } else {
             throw new APIError("API Error", STATUS_CODES.INTERNAL_ERROR, defaultMessage);
